@@ -1310,15 +1310,16 @@
           <div class="special-card">
             <div class="special-card-head">
               <span>💼 バイト給料日</span>
-              <button type="button" class="btn-ghost-sm" id="btnEditPayday" style="padding:3px 8px;font-size:10.5px;">設定</button>
+              <button type="button" class="btn-ghost-sm" id="btnEditPayday" style="padding:3px 8px;font-size:10.5px;">日付</button>
             </div>
-            <div class="special-card-val num" id="specPaydayAmt">¥0</div>
-            <div class="special-card-sub" id="specPaydayMeta">毎月—日・銀行へ自動計上</div>
+            <div class="special-card-val num" id="specPaydayAmt">未入力</div>
+            <div class="special-card-sub" id="specPaydayMeta">毎月—日・毎月自由入力</div>
+            <button type="button" class="btn-primary-sm" id="btnInputBaitoPay" style="width:100%;margin-top:2px;">＋ 今月の給料を入力</button>
           </div>
           <div class="special-card">
             <div class="special-card-head">
               <span>💳 クレカ引落日</span>
-              <button type="button" class="btn-ghost-sm" id="btnEditCardDue" style="padding:3px 8px;font-size:10.5px;">設定</button>
+              <button type="button" class="btn-ghost-sm" id="btnEditCardDue" style="padding:3px 8px;font-size:10.5px;">日付</button>
             </div>
             <div class="special-card-val num" style="color:#38BDF8" id="specCardDueAmt">¥0</div>
             <div class="special-card-sub" id="specCardDueMeta">毎月—日・今月クレカ計</div>
@@ -2375,10 +2376,9 @@
 
         // Schedule Chips (Payday & Card Due)
         const payDay = state.data.settings.baitoPaydayDay || '15';
-        const payAmt = state.data.settings.baitoPaydayAmount || 0;
         const cardDay = state.data.settings.cardBillingDay || '27';
         document.getElementById('chipPaydayLabel').textContent = '💼 バイト給料日（毎月' + (payDay === 'last' ? '末' : payDay) + '日）';
-        document.getElementById('chipPaydayVal').textContent = payAmt > 0 ? formatYen(payAmt) : '金額未設定';
+        document.getElementById('chipPaydayVal').textContent = sum.baitoIncome > 0 ? formatYen(sum.baitoIncome) : 'タップで入力';
         document.getElementById('chipPaydayVal').style.color = bCol;
         document.getElementById('chipPaydayDays').textContent = daysUntilDayOfMonth(payDay);
 
@@ -2768,10 +2768,12 @@
         const s = state.data.settings;
         const monthSum = summarizeMonth(getMonthTransactions(state.viewYear, state.viewMonth));
 
-        document.getElementById('specPaydayAmt').textContent = formatYen(s.baitoPaydayAmount || 0);
+        document.getElementById('specPaydayAmt').textContent = monthSum.baitoIncome > 0 ? formatYen(monthSum.baitoIncome) : '未入力';
         document.getElementById('specPaydayAmt').style.color = s.baitoColor;
         document.getElementById('specPaydayMeta').textContent =
-          '毎月' + (s.baitoPaydayDay === 'last' ? '末' : s.baitoPaydayDay) + '日（' + daysUntilDayOfMonth(s.baitoPaydayDay) + '）';
+          '毎月' + (s.baitoPaydayDay === 'last' ? '末' : s.baitoPaydayDay) + '日（' + daysUntilDayOfMonth(s.baitoPaydayDay) + '）・' + state.viewMonth + '月実績';
+        document.getElementById('btnInputBaitoPay').textContent =
+          monthSum.baitoIncome > 0 ? '＋ ' + state.viewMonth + '月の給料を追加' : '＋ ' + state.viewMonth + '月の給料を入力';
 
         document.getElementById('specCardDueAmt').textContent = formatYen(monthSum.cardSpent);
         document.getElementById('specCardDueMeta').textContent =
@@ -3026,18 +3028,27 @@
         document.getElementById('recModalBackdrop').classList.remove('hidden');
       }
 
+      function openBaitoPayInputModal() {
+        openTxModal(null, 'income');
+        document.getElementById('txModalTitle').textContent = '💼 ' + state.viewMonth + '月のバイト給料を入力';
+        state.txModalCategory = 'baito';
+        state.txModalDest = 'bank';
+        const payDay = state.data.settings.baitoPaydayDay || '15';
+        document.getElementById('txDate').value = getDayForMonth(state.viewYear, state.viewMonth, payDay);
+        document.getElementById('txMemo').value = state.viewMonth + '月分バイト給料';
+        syncTxModalUI();
+      }
+
       function openSchedModal(kind) {
         document.getElementById('schedKind').value = kind;
+        document.getElementById('schedAmountGroup').classList.add('hidden');
         if (kind === 'payday') {
           document.getElementById('schedModalTitle').textContent = '💼 バイト給料日の設定';
           document.getElementById('schedDaySelect').value = state.data.settings.baitoPaydayDay || '15';
-          document.getElementById('schedAmountGroup').classList.remove('hidden');
-          document.getElementById('schedAmountInput').value = (state.data.settings.baitoPaydayAmount || 0).toLocaleString('ja-JP');
-          document.getElementById('schedHelpText').textContent = '設定すると毎月の定期収入「バイト給料」にも自動で連動し、給料日カウントダウンに表示されます。';
+          document.getElementById('schedHelpText').textContent = '毎月の給料日だけ固定で設定します。給料は毎月変動するため自動計上せず、ホームや「予定・固定」からその月の金額を自由に入力できます。';
         } else {
           document.getElementById('schedModalTitle').textContent = '💳 クレカ引き落とし日の設定';
           document.getElementById('schedDaySelect').value = state.data.settings.cardBillingDay || '27';
-          document.getElementById('schedAmountGroup').classList.add('hidden');
           document.getElementById('schedHelpText').textContent = 'クレカで支払った金額を自動集計し、毎月の引き落とし日までのカウントダウンと予定額を表示します。';
         }
         document.getElementById('schedModalBackdrop').classList.remove('hidden');
@@ -3120,12 +3131,12 @@
           if (!window.confirm('1年分のサンプルデータを読み込みますか？（現在のデータは置き換わります）')) return;
         }
         const sampleRec = [
-          { id: 'rec_baito', type: 'income', title: 'バイト給料', amount: 95000, categoryId: 'baito', paymentMethod: 'bank', fundSource: 'baito', dayOfMonth: '15', active: true },
           { id: 'rec_allowance', type: 'income', title: '仕送り', amount: 60000, categoryId: 'allowance', paymentMethod: 'bank', fundSource: 'allowance', dayOfMonth: '1', active: true },
           { id: 'rec_rent', type: 'expense', title: '家賃', amount: 58000, categoryId: 'housing', paymentMethod: 'bank', fundSource: 'allowance', dayOfMonth: '27', active: true },
           { id: 'rec_util', type: 'expense', title: '電気・ガス・Wi-Fi', amount: 11200, categoryId: 'utilities', paymentMethod: 'card', fundSource: 'allowance', dayOfMonth: '20', active: true },
           { id: 'rec_icloud', type: 'expense', title: 'iCloud+ / Spotify', amount: 1430, categoryId: 'subscription', paymentMethod: 'card', fundSource: 'baito', dayOfMonth: '10', active: true }
         ];
+        const sampleBaitoAmounts = [82400, 96800, 108500, 79200, 91500, 103200, 88600, 114000, 84900, 95400, 101800, 93600];
 
         const tpls = [
           { categoryId: 'food', paymentMethod: 'paypay', fundSource: 'baito', memo: 'スタバ・カフェ', base: 680, day: 2 },
@@ -3154,6 +3165,14 @@
               date: getDayForMonth(m.year, m.month, rec.dayOfMonth),
               memo: rec.title, recurringId: rec.id, recurringKey: rec.id + '_' + ym, createdAt: new Date().toISOString()
             });
+          });
+
+          // Variable monthly part-time job salary (not auto-fixed)
+          txs.push({
+            id: generateId('tx'), type: 'income', amount: sampleBaitoAmounts[offset + 11] || 92000,
+            categoryId: 'baito', paymentMethod: 'bank', fundSource: 'baito',
+            date: getDayForMonth(m.year, m.month, '15'),
+            memo: m.month + '月分バイト給料', createdAt: new Date().toISOString()
           });
 
           // Bank transfers (ATM cash withdrawal & PayPay charge)
@@ -3298,7 +3317,7 @@
           state.originSplitMode = btn.dataset.originMode;
           renderHome();
         });
-        document.getElementById('btnChipPayday').addEventListener('click', function () { switchTab('recurring'); openSchedModal('payday'); });
+        document.getElementById('btnChipPayday').addEventListener('click', function () { openBaitoPayInputModal(); });
         document.getElementById('btnChipCardDue').addEventListener('click', function () { switchTab('recurring'); openSchedModal('card'); });
 
         document.querySelectorAll('.nav-item').forEach(function (b) {
@@ -3443,6 +3462,7 @@
 
         // Schedule & Recurring Tab Events
         document.getElementById('btnEditPayday').addEventListener('click', function () { openSchedModal('payday'); });
+        document.getElementById('btnInputBaitoPay').addEventListener('click', function () { openBaitoPayInputModal(); });
         document.getElementById('btnEditCardDue').addEventListener('click', function () { openSchedModal('card'); });
         document.getElementById('btnSettleCardNow').addEventListener('click', function () {
           const sum = summarizeMonth(getMonthTransactions(state.viewYear, state.viewMonth));
@@ -3714,22 +3734,10 @@
           const kind = document.getElementById('schedKind').value;
           const day = document.getElementById('schedDaySelect').value;
           if (kind === 'payday') {
-            const amt = parseNumericInput(document.getElementById('schedAmountInput').value);
             state.data.settings.baitoPaydayDay = day;
-            state.data.settings.baitoPaydayAmount = amt;
-            // Sync with recurring baito item if present, or create one
-            const existing = state.data.recurring.find(function (r) { return r.id === 'rec_baito' || (r.type === 'income' && r.categoryId === 'baito'); });
-            if (existing) {
-              existing.dayOfMonth = day;
-              if (amt > 0) existing.amount = amt;
-            } else if (amt > 0) {
-              state.data.recurring.push({
-                id: 'rec_baito', type: 'income', title: 'バイト給料', amount: amt,
-                categoryId: 'baito', paymentMethod: 'bank', dayOfMonth: day, active: true
-              });
-            }
-            applyRecurringForMonth(state.viewYear, state.viewMonth, false);
-            showToast('バイト給料日を保存しました');
+            // Remove legacy fixed auto-baito recurring entry if present so salary stays variable
+            state.data.recurring = state.data.recurring.filter(function (r) { return r.id !== 'rec_baito'; });
+            showToast('バイト給料日を毎月' + (day === 'last' ? '末' : day) + '日に設定しました');
           } else {
             state.data.settings.cardBillingDay = day;
             showToast('クレカ引き落とし日を保存しました');
@@ -3758,6 +3766,11 @@
         if (state.data.transactions.length === 0 && state.data.recurring.length === 0 && !safeReadStorage()) {
           loadSampleData(true);
         } else {
+          // Remove legacy auto-fixed baito recurring entry so monthly salary is always entered freely
+          if (state.data.recurring.some(function (r) { return r.id === 'rec_baito'; })) {
+            state.data.recurring = state.data.recurring.filter(function (r) { return r.id !== 'rec_baito'; });
+            saveData();
+          }
           applyRecurringForMonth(state.viewYear, state.viewMonth, false);
           renderAll();
         }
