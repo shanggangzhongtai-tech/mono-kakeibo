@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mono-kakeibo-v4';
+const CACHE_NAME = 'mono-kakeibo-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png', './icon.svg'];
 
 self.addEventListener('install', (event) => {
