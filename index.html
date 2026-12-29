@@ -314,7 +314,10 @@
       border-color: var(--border-strong);
       background: linear-gradient(90deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
     }
+    .flow-bank-label-wrap { display: flex; flex-direction: column; gap: 2px; }
     .flow-bank-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+    .flow-bank-pending { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .tx-tag.pending-pay { background: rgba(251, 191, 36, 0.14); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.25); }
     .flow-bank-right { display: flex; align-items: center; gap: 8px; }
     .flow-bank-val { font-size: 20px; font-weight: 800; color: var(--white); }
     .flow-bank-edit-tag {
@@ -1072,7 +1075,10 @@
           </div>
 
           <button type="button" class="flow-bank-row" id="btnEditBankBalanceHome" title="タップして銀行残高を直接入力">
-            <span class="flow-bank-label">🏦 大元の銀行残高</span>
+            <span class="flow-bank-label-wrap">
+              <span class="flow-bank-label">🏦 大元の銀行残高</span>
+              <span class="flow-bank-pending hidden" id="flowBankPendingHint"></span>
+            </span>
             <span class="flow-bank-right">
               <span class="flow-bank-val num" id="flowBankBalance">¥0</span>
               <span class="flow-bank-edit-tag">編集</span>
@@ -2164,6 +2170,10 @@
         };
       }
 
+      function isPendingFutureBaito(tx) {
+        return tx && tx.type === 'income' && getIncomeGroup(tx.categoryId) === 'baito' && !!tx.date && tx.date > todayStr();
+      }
+
       function computeAccountBalances() {
         const initBank = Number(state.data.settings.bankInitialBalance) || 0;
         let bank = initBank;
@@ -2173,12 +2183,22 @@
         let allowanceTotal = 0;
         let baitoSpentTotal = 0;
         let allowanceSpentTotal = 0;
+        let pendingBaitoTotal = 0;
+        let nextPendingBaitoDate = null;
 
         state.data.transactions.forEach(function (t) {
           const pm = t.paymentMethod || 'bank';
           if (t.type === 'income') {
-            if (getIncomeGroup(t.categoryId) === 'baito') baitoTotal += t.amount;
-            else allowanceTotal += t.amount;
+            if (getIncomeGroup(t.categoryId) === 'baito') {
+              if (isPendingFutureBaito(t)) {
+                pendingBaitoTotal += t.amount;
+                if (!nextPendingBaitoDate || t.date < nextPendingBaitoDate) nextPendingBaitoDate = t.date;
+                return; // Do not add to bank/cash/paypay balance until payday arrives
+              }
+              baitoTotal += t.amount;
+            } else {
+              allowanceTotal += t.amount;
+            }
             if (pm === 'cash') cashOnHand += t.amount;
             else if (pm === 'paypay') paypayBal += t.amount;
             else bank += t.amount;
@@ -2202,7 +2222,7 @@
         return {
           bank, bankFlowDelta, cashOnHand, paypayBal, totalAssets,
           baitoTotal, allowanceTotal, baitoSpentTotal, allowanceSpentTotal,
-          selfEarnedBalance, allowanceBalance
+          selfEarnedBalance, allowanceBalance, pendingBaitoTotal, nextPendingBaitoDate
         };
       }
 
@@ -2300,6 +2320,15 @@
 
         // Bank -> Cash vs Cashless Split Card
         document.getElementById('flowBankBalance').textContent = formatYen(acct.bank);
+        const pendingHintEl = document.getElementById('flowBankPendingHint');
+        if (acct.pendingBaitoTotal > 0 && acct.nextPendingBaitoDate) {
+          const dp = acct.nextPendingBaitoDate.split('-').map(Number);
+          pendingHintEl.textContent = '⏳ 給料日待ち +' + formatYen(acct.pendingBaitoTotal) + '（' + dp[1] + '/' + dp[2] + ' 反映予定）';
+          pendingHintEl.style.color = bCol;
+          pendingHintEl.classList.remove('hidden');
+        } else {
+          pendingHintEl.classList.add('hidden');
+        }
         const totalExp = Math.max(1, sum.expense);
         const cashPct = sum.expense > 0 ? Math.round((sum.cashSpent / totalExp) * 100) : 0;
         const cashlessPct = sum.expense > 0 ? 100 - cashPct : 0;
@@ -2483,6 +2512,8 @@
         const fundBadge = '<span class="tx-fund-badge" style="color:' + fundCol + ';border-color:' + fundCol + '44;background:' + fundCol + '18">' +
           '<span class="tx-fund-dot" style="background:' + fundCol + '"></span>' + getFundLabel(fundSrc) + '</span>';
 
+        const pendingPayBadge = isPendingFutureBaito(tx) ? '<span class="tx-tag pending-pay">⏳ 給料日待ち</span>' : '';
+
         return '<div class="tx-row-wrap has-fund-stripe' + justAdded + '" style="--fund-color:' + fundCol + '">' +
           '<button type="button" class="tx-icon-btn" style="color:' + (tx.type === 'income' ? fundCol : color) + ';border-color:' + fundCol + '40" ' + iconAttr + '>' + iconSvg(cat.icon) + '</button>' +
           '<button type="button" class="tx-main-btn" data-edit-tx="' + tx.id + '">' +
@@ -2490,6 +2521,7 @@
               '<div class="tx-title-row">' +
                 '<span class="tx-category">' + escapeHtml(cat.name) + '</span>' +
                 fundBadge +
+                pendingPayBadge +
                 (pm ? '<span class="tx-tag ' + pm.cls + '">' + pm.short + '</span>' : '') +
                 (tx.recurringId ? '<span class="tx-tag">定期</span>' : '') +
               '</div>' +
@@ -3626,17 +3658,22 @@
             recordData.transferType = state.txModalTransfer;
           }
 
+          const isFutureBaito = recordData.type === 'income' && getIncomeGroup(recordData.categoryId) === 'baito' && date > todayStr();
           if (editId) {
             const tx = state.data.transactions.find(function (t) { return t.id === editId; });
             if (tx) { Object.assign(tx, recordData); state.lastAddedTxId = tx.id; }
-            showToast('記録を更新しました');
+            showToast(isFutureBaito ? '更新しました（給料日に銀行残高へ反映）' : '記録を更新しました');
           } else {
             const newTx = Object.assign({ id: generateId('tx'), createdAt: new Date().toISOString() }, recordData);
             state.data.transactions.push(newTx);
             state.lastAddedTxId = newTx.id;
             const p = date.split('-').map(Number);
             if (p.length === 3 && p[0] && p[1]) { state.viewYear = p[0]; state.viewMonth = p[1]; }
-            showToast(formatYen(amount) + ' を保存しました');
+            if (isFutureBaito && p.length === 3) {
+              showToast(formatYen(amount) + ' を登録（' + p[1] + '/' + p[2] + 'の給料日に銀行残高へ反映）');
+            } else {
+              showToast(formatYen(amount) + ' を保存しました');
+            }
           }
           saveData(); closeTxModal(); renderAll();
         });
