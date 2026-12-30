@@ -325,15 +325,6 @@
       background: rgba(255, 255, 255, 0.09); color: var(--text-secondary);
     }
 
-    .split-ratio-bar {
-      display: flex; width: 100%; height: 8px; border-radius: var(--radius-pill);
-      overflow: hidden; background: rgba(255, 255, 255, 0.07); margin-bottom: 10px; gap: 2px;
-    }
-    .split-seg-cash { background: #FBBF24; transition: width 0.35s ease; }
-    .split-seg-card { background: #38BDF8; transition: width 0.35s ease; }
-    .split-seg-paypay { background: #FB7185; transition: width 0.35s ease; }
-    .split-seg-bank { background: #94A3B8; transition: width 0.35s ease; }
-
     .flow-grid-2 {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
     }
@@ -1085,13 +1076,6 @@
             </span>
           </button>
 
-          <div class="split-ratio-bar" id="splitRatioBar" title="現金 / クレカ / PayPay / 銀行引落の支出比率">
-            <div class="split-seg-cash" id="segCash" style="width:0%"></div>
-            <div class="split-seg-card" id="segCard" style="width:0%"></div>
-            <div class="split-seg-paypay" id="segPaypay" style="width:0%"></div>
-            <div class="split-seg-bank" id="segBank" style="width:0%"></div>
-          </div>
-
           <div class="flow-grid-2">
             <div class="flow-box">
               <div class="flow-box-head">
@@ -1099,7 +1083,7 @@
                 <span class="num" id="flowCashPct" style="color:var(--text-muted)">0%</span>
               </div>
               <div class="flow-box-main num" id="flowCashSpent">¥0</div>
-              <div class="flow-box-sub" id="flowCashDetail">銀行から下ろし ¥0<br>手元残高 ¥0</div>
+              <div class="flow-box-sub" id="flowCashDetail">今月ATM下ろし ¥0<br>手元(自力) ¥0<br>手元(仕送り) ¥0</div>
             </div>
             <div class="flow-box">
               <div class="flow-box-head">
@@ -1129,7 +1113,7 @@
           <!-- Allowance / Non-Earned Limited Fund Tracker -->
           <div class="origin-split-section">
             <div class="origin-split-head">
-              <span class="origin-split-title" id="allowanceSectionTitle">🎁 仕送り・お年玉等の残高</span>
+              <span class="origin-split-title" id="allowanceSectionTitle">🎁 仕送りの残高</span>
               <div class="origin-mode-toggle" id="originModeToggle">
                 <button type="button" class="origin-mode-btn active" data-origin-mode="balance">累計</button>
                 <button type="button" class="origin-mode-btn" data-origin-mode="month">今月</button>
@@ -1591,6 +1575,17 @@
             <button type="button" class="pm-pick-btn" data-pick-transfer="charge_paypay"><span>📱</span><span>PayPayチャージ</span></button>
             <button type="button" class="pm-pick-btn" data-pick-transfer="card_settle"><span>💳</span><span>クレカ引落</span></button>
           </div>
+          <div id="txTransferFundWrap" style="margin-top:8px;">
+            <label class="form-label" style="display:block;margin-bottom:5px;">どちらの財布へ入れるか</label>
+            <div class="fund-picker-grid" id="txTransferFundGrid">
+              <button type="button" class="fund-pick-btn selected" data-pick-tr-fund="baito">
+                <span class="tx-fund-dot" id="dotPickTrBaito"></span><span>💼 自分で稼いだ財布</span>
+              </button>
+              <button type="button" class="fund-pick-btn" data-pick-tr-fund="allowance">
+                <span class="tx-fund-dot" id="dotPickTrAllow"></span><span>🎁 仕送り財布</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Category Grid (Expense / Income) -->
@@ -1949,6 +1944,7 @@
         txModalFund: 'baito', // baito | allowance
         txModalDest: 'bank',
         txModalTransfer: 'atm_cash',
+        txModalTransferFund: 'baito',
         recModalType: 'expense',
         recModalCategory: 'housing',
         recModalPm: 'bank',
@@ -2177,7 +2173,8 @@
       function computeAccountBalances() {
         const initBank = Number(state.data.settings.bankInitialBalance) || 0;
         let bank = initBank;
-        let cashOnHand = 0;
+        let cashBaito = 0;
+        let cashAllowance = 0;
         let paypayBal = 0;
         let baitoTotal = 0;
         let allowanceTotal = 0;
@@ -2189,7 +2186,8 @@
         state.data.transactions.forEach(function (t) {
           const pm = t.paymentMethod || 'bank';
           if (t.type === 'income') {
-            if (getIncomeGroup(t.categoryId) === 'baito') {
+            const isBaito = getIncomeGroup(t.categoryId) === 'baito';
+            if (isBaito) {
               if (isPendingFutureBaito(t)) {
                 pendingBaitoTotal += t.amount;
                 if (!nextPendingBaitoDate || t.date < nextPendingBaitoDate) nextPendingBaitoDate = t.date;
@@ -2199,28 +2197,47 @@
             } else {
               allowanceTotal += t.amount;
             }
-            if (pm === 'cash') cashOnHand += t.amount;
-            else if (pm === 'paypay') paypayBal += t.amount;
-            else bank += t.amount;
+            if (pm === 'cash') {
+              if (isBaito) cashBaito += t.amount;
+              else cashAllowance += t.amount;
+            } else if (pm === 'paypay') {
+              paypayBal += t.amount;
+            } else {
+              bank += t.amount;
+            }
           } else if (t.type === 'expense') {
-            if (getTxFundSource(t) === 'allowance') allowanceSpentTotal += t.amount;
+            const isAllow = getTxFundSource(t) === 'allowance';
+            if (isAllow) allowanceSpentTotal += t.amount;
             else baitoSpentTotal += t.amount;
-            if (pm === 'cash') cashOnHand -= t.amount;
-            else if (pm === 'paypay') paypayBal -= t.amount;
-            else if (pm === 'bank') bank -= t.amount;
+            if (pm === 'cash') {
+              if (isAllow) cashAllowance -= t.amount;
+              else cashBaito -= t.amount;
+            } else if (pm === 'paypay') {
+              paypayBal -= t.amount;
+            } else if (pm === 'bank') {
+              bank -= t.amount;
+            }
           } else if (t.type === 'transfer') {
-            if (t.transferType === 'atm_cash') { bank -= t.amount; cashOnHand += t.amount; }
-            else if (t.transferType === 'charge_paypay') { bank -= t.amount; paypayBal += t.amount; }
-            else if (t.transferType === 'card_settle') { bank -= t.amount; }
+            if (t.transferType === 'atm_cash') {
+              bank -= t.amount;
+              if (t.fundSource === 'allowance') cashAllowance += t.amount;
+              else cashBaito += t.amount;
+            } else if (t.transferType === 'charge_paypay') {
+              bank -= t.amount;
+              paypayBal += t.amount;
+            } else if (t.transferType === 'card_settle') {
+              bank -= t.amount;
+            }
           }
         });
 
+        const cashOnHand = cashBaito + cashAllowance;
         const bankFlowDelta = bank - initBank;
         const selfEarnedBalance = initBank + baitoTotal - baitoSpentTotal;
         const allowanceBalance = allowanceTotal - allowanceSpentTotal;
         const totalAssets = selfEarnedBalance + allowanceBalance;
         return {
-          bank, bankFlowDelta, cashOnHand, paypayBal, totalAssets,
+          bank, bankFlowDelta, cashOnHand, cashBaito, cashAllowance, paypayBal, totalAssets,
           baitoTotal, allowanceTotal, baitoSpentTotal, allowanceSpentTotal,
           selfEarnedBalance, allowanceBalance, pendingBaitoTotal, nextPendingBaitoDate
         };
@@ -2332,16 +2349,13 @@
         const totalExp = Math.max(1, sum.expense);
         const cashPct = sum.expense > 0 ? Math.round((sum.cashSpent / totalExp) * 100) : 0;
         const cashlessPct = sum.expense > 0 ? 100 - cashPct : 0;
-        document.getElementById('segCash').style.width = (sum.expense > 0 ? (sum.cashSpent / totalExp) * 100 : 0) + '%';
-        document.getElementById('segCard').style.width = (sum.expense > 0 ? (sum.cardSpent / totalExp) * 100 : 0) + '%';
-        document.getElementById('segPaypay').style.width = (sum.expense > 0 ? (sum.paypaySpent / totalExp) * 100 : 0) + '%';
-        document.getElementById('segBank').style.width = (sum.expense > 0 ? (sum.bankSpent / totalExp) * 100 : 0) + '%';
 
         document.getElementById('flowCashPct').textContent = cashPct + '%';
         document.getElementById('flowCashSpent').textContent = formatYen(sum.cashSpent);
         document.getElementById('flowCashDetail').innerHTML =
           '今月ATM下ろし <strong class="num" style="color:var(--text-primary)">' + formatYen(sum.atmWithdrawn) + '</strong><br>' +
-          '手元現金 <strong class="num" style="color:#FBBF24">' + formatYen(acct.cashOnHand) + '</strong>';
+          '手元(自力) <strong class="num" style="color:' + bCol + '">' + formatYen(acct.cashBaito) + '</strong><br>' +
+          '手元(仕送り) <strong class="num" style="color:' + aCol + '">' + formatYen(acct.cashAllowance) + '</strong>';
 
         document.getElementById('flowCashlessPct').textContent = cashlessPct + '%';
         document.getElementById('flowCashlessSpent').textContent = formatYen(sum.cashlessSpent);
@@ -2370,8 +2384,8 @@
         const leftPct = allowIn > 0 ? Math.max(0, 100 - usedPctRaw) : 0;
 
         document.getElementById('allowanceRemainLabel').textContent = isAllTime
-          ? '仕送り・お年玉等の残り残高（累計）'
-          : state.viewMonth + '月の仕送り・お年玉等の残り';
+          ? '仕送りの残り残高（累計）'
+          : state.viewMonth + '月の仕送りの残り';
         const remValEl = document.getElementById('allowanceRemainVal');
         remValEl.textContent = formatYen(allowRem);
         remValEl.style.color = allowRem >= 0 ? aCol : 'var(--rose)';
@@ -2489,11 +2503,17 @@
         const justAdded = tx.id === state.lastAddedTxId ? ' just-added' : '';
         if (tx.type === 'transfer') {
           const tr = TRANSFER_TYPES[tx.transferType] || TRANSFER_TYPES.atm_cash;
+          let trWalletTag = '';
+          if (tx.transferType === 'atm_cash') {
+            const fSrc = tx.fundSource === 'allowance' ? 'allowance' : 'baito';
+            const fCol = getFundColor(fSrc);
+            trWalletTag = '<span class="tx-fund-badge" style="color:' + fCol + ';border-color:' + fCol + '44;background:' + fCol + '18"><span class="tx-fund-dot" style="background:' + fCol + '"></span>' + (fSrc === 'allowance' ? '仕送り財布' : '自力財布') + '</span>';
+          }
           return '<div class="tx-row-wrap' + justAdded + '">' +
             '<div class="tx-icon-btn" style="color:' + tr.color + '">' + iconSvg(tr.icon) + '</div>' +
             '<button type="button" class="tx-main-btn" data-edit-tx="' + tx.id + '">' +
               '<div class="tx-body">' +
-                '<div class="tx-title-row"><span class="tx-category">' + escapeHtml(tr.label) + '</span><span class="tx-tag">' + escapeHtml(tr.sub) + '</span></div>' +
+                '<div class="tx-title-row"><span class="tx-category">' + escapeHtml(tr.label) + '</span>' + trWalletTag + '<span class="tx-tag">' + escapeHtml(tr.sub) + '</span></div>' +
                 (tx.memo ? '<div class="tx-memo">' + escapeHtml(tx.memo) + '</div>' : '') +
               '</div>' +
               '<div class="tx-amount num" style="color:' + tr.color + '">' + formatYen(tx.amount) + '</div>' +
@@ -2951,6 +2971,21 @@
           document.querySelectorAll('[data-pick-transfer]').forEach(function (b) {
             b.classList.toggle('selected', b.dataset.pickTransfer === state.txModalTransfer);
           });
+          const showWallet = state.txModalTransfer === 'atm_cash';
+          document.getElementById('txTransferFundWrap').classList.toggle('hidden', !showWallet);
+          if (showWallet) {
+            const bCol = state.data.settings.baitoColor || '#34D399';
+            const aCol = state.data.settings.allowanceColor || '#FBBF24';
+            document.getElementById('dotPickTrBaito').style.background = bCol;
+            document.getElementById('dotPickTrAllow').style.background = aCol;
+            document.querySelectorAll('[data-pick-tr-fund]').forEach(function (b) {
+              const isSel = b.dataset.pickTrFund === state.txModalTransferFund;
+              const c = b.dataset.pickTrFund === 'allowance' ? aCol : bCol;
+              b.classList.toggle('selected', isSel);
+              b.style.borderColor = isSel ? c : '';
+              b.style.color = isSel ? c : '';
+            });
+          }
         }
       }
 
@@ -2975,6 +3010,7 @@
             state.txModalDest = tx.paymentMethod || 'bank';
           } else {
             state.txModalTransfer = tx.transferType || 'atm_cash';
+            state.txModalTransferFund = tx.fundSource === 'allowance' ? 'allowance' : 'baito';
           }
           amountInput.value = tx.amount.toLocaleString('ja-JP');
           dateInput.value = tx.date;
@@ -2989,6 +3025,7 @@
           state.txModalFund = 'baito';
           state.txModalDest = 'bank';
           state.txModalTransfer = 'atm_cash';
+          state.txModalTransferFund = 'baito';
           amountInput.value = '';
           dateInput.value = (state.viewYear === now.getFullYear() && state.viewMonth === now.getMonth() + 1)
             ? todayStr()
@@ -3207,10 +3244,14 @@
             memo: m.month + '月分バイト給料', createdAt: new Date().toISOString()
           });
 
-          // Bank transfers (ATM cash withdrawal & PayPay charge)
+          // Bank transfers (ATM cash withdrawal split into self & allowance wallets + PayPay charge)
           txs.push({
-            id: generateId('tx'), type: 'transfer', transferType: 'atm_cash', amount: 20000,
-            date: m.year + '-' + pad2(m.month) + '-03', memo: 'ATMから現金下ろし', createdAt: new Date().toISOString()
+            id: generateId('tx'), type: 'transfer', transferType: 'atm_cash', fundSource: 'baito', amount: 12000,
+            date: m.year + '-' + pad2(m.month) + '-03', memo: 'ATMから現金下ろし（自力財布）', createdAt: new Date().toISOString()
+          });
+          txs.push({
+            id: generateId('tx'), type: 'transfer', transferType: 'atm_cash', fundSource: 'allowance', amount: 8000,
+            date: m.year + '-' + pad2(m.month) + '-04', memo: 'ATMから現金下ろし（仕送り財布）', createdAt: new Date().toISOString()
           });
           txs.push({
             id: generateId('tx'), type: 'transfer', transferType: 'charge_paypay', amount: 12000,
@@ -3601,6 +3642,11 @@
           if (!b) return;
           state.txModalTransfer = b.dataset.pickTransfer; syncTxModalUI();
         });
+        document.getElementById('txTransferFundGrid').addEventListener('click', function (e) {
+          const b = e.target.closest('[data-pick-tr-fund]');
+          if (!b) return;
+          state.txModalTransferFund = b.dataset.pickTrFund; syncTxModalUI();
+        });
         document.getElementById('txCategoryGrid').addEventListener('click', function (e) {
           const b = e.target.closest('[data-pick-cat]');
           if (!b) return;
@@ -3656,6 +3702,9 @@
             recordData.fundSource = getIncomeGroup(state.txModalCategory);
           } else {
             recordData.transferType = state.txModalTransfer;
+            if (state.txModalTransfer === 'atm_cash') {
+              recordData.fundSource = state.txModalTransferFund;
+            }
           }
 
           const isFutureBaito = recordData.type === 'income' && getIncomeGroup(recordData.categoryId) === 'baito' && date > todayStr();
