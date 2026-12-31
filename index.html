@@ -234,6 +234,51 @@
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 5px; position: relative; z-index: 1;
     }
+    .black-card.is-collapsed {
+      padding: 13px 16px;
+    }
+    .hero-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+      text-align: left;
+      margin-bottom: 6px;
+    }
+    .black-card.is-collapsed .hero-toggle-btn {
+      margin-bottom: 0;
+    }
+    .hero-toggle-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .hero-chevron {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-subtle);
+    }
+    .hero-chevron svg {
+      width: 13px;
+      height: 13px;
+      transition: transform 0.2s ease;
+    }
+    .black-card.is-collapsed .hero-chevron svg {
+      transform: rotate(180deg);
+    }
+    .hero-collapsible.collapsed {
+      display: none;
+    }
     .card-caption { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 
     .pill-badge {
@@ -1020,40 +1065,49 @@
           </div>
         </div>
 
-        <!-- Hero Black Card -->
-        <div class="black-card">
-          <div class="card-top-row">
+        <!-- Hero Black Card (Collapsible) -->
+        <div class="black-card" id="heroBalanceCard">
+          <button type="button" class="hero-toggle-btn" id="btnToggleHeroCard" aria-expanded="true">
             <span class="card-caption">今月の収支バランス</span>
-            <span class="pill-badge" id="savingsRateBadge">貯蓄率 —</span>
-          </div>
-          <div class="hero-balance num" id="heroBalance">¥0</div>
+            <span class="hero-toggle-right">
+              <span class="pill-badge" id="savingsRateBadge">貯蓄率 —</span>
+              <span class="hero-chevron" id="heroChevronLabel">
+                <span id="heroToggleText">閉じる</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </span>
+            </span>
+          </button>
 
-          <div class="hero-split">
-            <div>
-              <div class="stat-label"><span class="dot dot-income"></span>収入合計</div>
-              <div class="stat-value num" id="heroIncome">¥0</div>
-            </div>
-            <div class="hero-divider"></div>
-            <div>
-              <div class="stat-label"><span class="dot dot-expense"></span>支出合計</div>
-              <div class="stat-value num" id="heroExpense">¥0</div>
-            </div>
-          </div>
+          <div class="hero-collapsible" id="heroCollapsible">
+            <div class="hero-balance num" id="heroBalance">¥0</div>
 
-          <!-- Baito vs Allowance/Other Income Color Breakdown -->
-          <div class="income-split-pills" id="heroIncomePills"></div>
+            <div class="hero-split">
+              <div>
+                <div class="stat-label"><span class="dot dot-income"></span>収入合計</div>
+                <div class="stat-value num" id="heroIncome">¥0</div>
+              </div>
+              <div class="hero-divider"></div>
+              <div>
+                <div class="stat-label"><span class="dot dot-expense"></span>支出合計</div>
+                <div class="stat-value num" id="heroExpense">¥0</div>
+              </div>
+            </div>
 
-          <div class="budget-box">
-            <div class="budget-head">
-              <span id="budgetUsageLabel">月間予算 0% 使用</span>
-              <button type="button" class="budget-edit-link num" id="btnEditBudgetQuick">予算 ¥150,000</button>
-            </div>
-            <div class="budget-track">
-              <div class="budget-fill" id="budgetProgressBar" style="width: 0%"></div>
-            </div>
-            <div class="budget-foot">
-              <span id="budgetRemainText">残り <strong class="num">¥0</strong></span>
-              <span id="budgetDailyText">1日あたり <strong class="num">—</strong></span>
+            <!-- Baito vs Allowance/Other Income Color Breakdown -->
+            <div class="income-split-pills" id="heroIncomePills"></div>
+
+            <div class="budget-box">
+              <div class="budget-head">
+                <span id="budgetUsageLabel">月間予算 0% 使用</span>
+                <button type="button" class="budget-edit-link num" id="btnEditBudgetQuick">予算 ¥150,000</button>
+              </div>
+              <div class="budget-track">
+                <div class="budget-fill" id="budgetProgressBar" style="width: 0%"></div>
+              </div>
+              <div class="budget-foot">
+                <span id="budgetRemainText">残り <strong class="num">¥0</strong></span>
+                <span id="budgetDailyText">1日あたり <strong class="num">—</strong></span>
+              </div>
             </div>
           </div>
         </div>
@@ -1896,6 +1950,7 @@
             baitoPaydayDay: '15',
             baitoPaydayAmount: 95000,
             cardBillingDay: '27',
+            heroCollapsed: false,
             isSampleData: false,
             lastBackupAt: null
           }
@@ -2294,6 +2349,13 @@
         const acct = computeAccountBalances();
 
         // Hero Card
+        const isHeroCollapsed = !!state.data.settings.heroCollapsed;
+        document.getElementById('heroBalanceCard').classList.toggle('is-collapsed', isHeroCollapsed);
+        document.getElementById('heroCollapsible').classList.toggle('collapsed', isHeroCollapsed);
+        document.getElementById('btnToggleHeroCard').setAttribute('aria-expanded', isHeroCollapsed ? 'false' : 'true');
+        document.getElementById('heroToggleText').textContent = isHeroCollapsed ? '開く' : '閉じる';
+        document.getElementById('savingsRateBadge').classList.toggle('hidden', isHeroCollapsed);
+
         document.getElementById('heroBalance').textContent = formatYen(sum.balance, sum.balance > 0);
         document.getElementById('heroIncome').textContent = formatYen(sum.income);
         document.getElementById('heroExpense').textContent = formatYen(sum.expense);
@@ -3313,11 +3375,28 @@
       }
 
       // ==================== Navigation & Events ====================
+      function scrollToTop(smooth) {
+        const main = document.getElementById('appMain');
+        if (main) {
+          if (typeof main.scrollTo === 'function') {
+            main.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+          } else {
+            main.scrollTop = 0;
+          }
+        }
+        try {
+          window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+        } catch (e) {
+          window.scrollTo(0, 0);
+        }
+      }
+
       function switchTab(tab) {
+        const isSameTab = state.activeTab === tab;
         state.activeTab = tab;
         document.querySelectorAll('.tab-view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + tab); });
         document.querySelectorAll('.nav-item').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
-        document.getElementById('appMain').scrollTop = 0;
+        scrollToTop(isSameTab);
       }
 
       function changeMonth(delta) {
@@ -3340,6 +3419,11 @@
           renderAll(); showToast('今月に戻りました');
         });
         document.getElementById('btnQuickSync').addEventListener('click', function () { switchTab('settings'); });
+        document.getElementById('btnToggleHeroCard').addEventListener('click', function () {
+          state.data.settings.heroCollapsed = !state.data.settings.heroCollapsed;
+          saveData();
+          renderHome();
+        });
         document.getElementById('btnEditBudgetQuick').addEventListener('click', function () {
           switchTab('settings'); document.getElementById('budgetSettingInput').focus();
         });
