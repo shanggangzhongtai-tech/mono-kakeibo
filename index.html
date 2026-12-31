@@ -1137,7 +1137,7 @@
                 <span class="num" id="flowCashPct" style="color:var(--text-muted)">0%</span>
               </div>
               <div class="flow-box-main num" id="flowCashSpent">¥0</div>
-              <div class="flow-box-sub" id="flowCashDetail">今月ATM下ろし ¥0<br>手元(自力) ¥0<br>手元(仕送り) ¥0</div>
+              <div class="flow-box-sub" id="flowCashDetail">今月ATM下ろし ¥0<br>手元(自分のお金) ¥0<br>手元(仕送り) ¥0</div>
             </div>
             <div class="flow-box">
               <div class="flow-box-head">
@@ -1271,8 +1271,8 @@
         </div>
         <div class="pm-filter-strip" id="fundFilterStrip" style="margin-top:-6px;">
           <button type="button" class="pm-chip active" data-fund-filter="all">全資金元</button>
-          <button type="button" class="pm-chip" data-fund-filter="baito" id="chipFundBaito">💼 自分で稼いだお金</button>
-          <button type="button" class="pm-chip" data-fund-filter="allowance" id="chipFundAllow">🎁 仕送り・お年玉等</button>
+          <button type="button" class="pm-chip" data-fund-filter="baito" id="chipFundBaito">💼 自分のお金</button>
+          <button type="button" class="pm-chip" data-fund-filter="allowance" id="chipFundAllow">🎁 仕送り</button>
         </div>
 
         <div id="transactionList"></div>
@@ -1424,14 +1424,14 @@
           </div>
           <div class="color-picker-block">
             <div class="color-picker-label">
-              <span>💼 自分で稼いだお金（バイト収入・自力支出）</span>
+              <span>💼 自分のお金（バイト・お年玉・臨時等）</span>
               <span class="color-preview-tag" id="previewBaitoColor"><span class="inc-color-dot"></span>選択中</span>
             </div>
             <div class="color-swatches" id="swatchesBaito"></div>
           </div>
           <div class="color-picker-block" style="margin-bottom:0;">
             <div class="color-picker-label">
-              <span>🎁 仕送り・お年玉等（非労働の収入・支出）</span>
+              <span>🎁 仕送り</span>
               <span class="color-preview-tag" id="previewAllowanceColor"><span class="inc-color-dot"></span>選択中</span>
             </div>
             <div class="color-swatches" id="swatchesAllowance"></div>
@@ -1587,13 +1587,13 @@
             <button type="button" class="pm-pick-btn" data-pick-pm="bank"><span>🏦</span><span>銀行引落</span></button>
           </div>
           <div style="margin-top:8px;">
-            <label class="form-label" style="display:block;margin-bottom:5px;">どこからのお金か（仕送り等の残高に連動）</label>
+            <label class="form-label" style="display:block;margin-bottom:5px;">どこからのお金か（仕送りの残高に連動）</label>
             <div class="fund-picker-grid" id="txFundGrid">
               <button type="button" class="fund-pick-btn selected" data-pick-fund="baito" id="btnPickFundBaito">
-                <span class="tx-fund-dot" id="dotPickFundBaito"></span><span>💼 自分で稼いだお金</span>
+                <span class="tx-fund-dot" id="dotPickFundBaito"></span><span>💼 自分のお金</span>
               </button>
               <button type="button" class="fund-pick-btn" data-pick-fund="allowance" id="btnPickFundAllow">
-                <span class="tx-fund-dot" id="dotPickFundAllow"></span><span>🎁 仕送り・お年玉等</span>
+                <span class="tx-fund-dot" id="dotPickFundAllow"></span><span>🎁 仕送り</span>
               </button>
             </div>
           </div>
@@ -1633,7 +1633,7 @@
             <label class="form-label" style="display:block;margin-bottom:5px;">どちらの財布へ入れるか</label>
             <div class="fund-picker-grid" id="txTransferFundGrid">
               <button type="button" class="fund-pick-btn selected" data-pick-tr-fund="baito">
-                <span class="tx-fund-dot" id="dotPickTrBaito"></span><span>💼 自分で稼いだ財布</span>
+                <span class="tx-fund-dot" id="dotPickTrBaito"></span><span>💼 自分のお金財布</span>
               </button>
               <button type="button" class="fund-pick-btn" data-pick-tr-fund="allowance">
                 <span class="tx-fund-dot" id="dotPickTrAllow"></span><span>🎁 仕送り財布</span>
@@ -1755,8 +1755,8 @@
         <div class="form-group" id="recFundGroup">
           <label class="form-label">どこからのお金か（固定支出の資金元）</label>
           <div class="fund-picker-grid" id="recFundGrid">
-            <button type="button" class="fund-pick-btn selected" data-rec-fund="baito"><span>💼 自分で稼いだお金</span></button>
-            <button type="button" class="fund-pick-btn" data-rec-fund="allowance"><span>🎁 仕送り・お年玉等</span></button>
+            <button type="button" class="fund-pick-btn selected" data-rec-fund="baito"><span>💼 自分のお金</span></button>
+            <button type="button" class="fund-pick-btn" data-rec-fund="allowance"><span>🎁 仕送り</span></button>
           </div>
         </div>
 
@@ -1911,9 +1911,9 @@
         ],
         income: [
           { id: 'baito', name: 'バイト収入', icon: 'briefcase', group: 'baito' },
-          { id: 'allowance', name: '仕送り', icon: 'gift', group: 'allowance' },
-          { id: 'otoshidama', name: 'お年玉・臨時', icon: 'coins', group: 'allowance' },
-          { id: 'other_inc', name: 'その他収入', icon: 'plusCircle', group: 'allowance' }
+          { id: 'otoshidama', name: 'お年玉・臨時', icon: 'coins', group: 'baito' },
+          { id: 'other_inc', name: 'その他収入', icon: 'plusCircle', group: 'baito' },
+          { id: 'allowance', name: '仕送り', icon: 'gift', group: 'allowance' }
         ]
       };
 
@@ -2018,8 +2018,7 @@
       }
 
       function getIncomeGroup(catId) {
-        const c = CATEGORY_MAP[catId];
-        return c && c.group === 'baito' ? 'baito' : 'allowance';
+        return catId === 'allowance' ? 'allowance' : 'baito';
       }
 
       function getTxFundSource(tx) {
@@ -2034,7 +2033,7 @@
       }
 
       function getFundLabel(fundSource) {
-        return fundSource === 'allowance' ? '仕送り枠' : 'バイト枠';
+        return fundSource === 'allowance' ? '仕送り' : '自分のお金';
       }
 
       // ==================== Utilities ====================
@@ -2185,7 +2184,7 @@
       }
 
       function summarizeMonth(txs) {
-        let income = 0, baitoIncome = 0, allowanceIncome = 0;
+        let income = 0, baitoIncome = 0, baitoSalaryOnly = 0, allowanceIncome = 0;
         let expense = 0, baitoExpense = 0, allowanceExpense = 0;
         let cashSpent = 0, cardSpent = 0, paypaySpent = 0, bankSpent = 0;
         let atmWithdrawn = 0, paypayCharged = 0, cardSettled = 0;
@@ -2193,8 +2192,9 @@
         txs.forEach(function (t) {
           if (t.type === 'income') {
             income += t.amount;
-            if (getIncomeGroup(t.categoryId) === 'baito') baitoIncome += t.amount;
-            else allowanceIncome += t.amount;
+            if (getIncomeGroup(t.categoryId) === 'allowance') allowanceIncome += t.amount;
+            else baitoIncome += t.amount;
+            if (t.categoryId === 'baito') baitoSalaryOnly += t.amount;
           } else if (t.type === 'expense') {
             expense += t.amount;
             if (getTxFundSource(t) === 'allowance') allowanceExpense += t.amount;
@@ -2215,14 +2215,14 @@
         const balance = income - expense;
         const savingsRate = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
         return {
-          income, baitoIncome, allowanceIncome, expense, baitoExpense, allowanceExpense, balance, savingsRate,
+          income, baitoIncome, baitoSalaryOnly, allowanceIncome, expense, baitoExpense, allowanceExpense, balance, savingsRate,
           cashSpent, cardSpent, paypaySpent, bankSpent, cashlessSpent,
           atmWithdrawn, paypayCharged, cardSettled
         };
       }
 
       function isPendingFutureBaito(tx) {
-        return tx && tx.type === 'income' && getIncomeGroup(tx.categoryId) === 'baito' && !!tx.date && tx.date > todayStr();
+        return tx && tx.type === 'income' && tx.categoryId === 'baito' && !!tx.date && tx.date > todayStr();
       }
 
       function computeAccountBalances() {
@@ -2366,12 +2366,12 @@
         else if (sum.income === 0) { badge.textContent = '支出のみ'; badge.classList.add('negative'); }
         else { badge.textContent = '貯蓄率 ' + sum.savingsRate + '%'; badge.classList.add(sum.savingsRate >= 0 ? 'positive' : 'negative'); }
 
-        // Colored Income Breakdown Pills (Baito vs Allowance/Other)
+        // Colored Income Breakdown Pills (My Money vs Allowance)
         const bCol = state.data.settings.baitoColor;
         const aCol = state.data.settings.allowanceColor;
         document.getElementById('heroIncomePills').innerHTML =
-          '<span class="inc-color-pill"><span class="inc-color-dot" style="background:' + bCol + '"></span>バイト <strong class="num" style="color:' + bCol + '">' + formatYen(sum.baitoIncome) + '</strong></span>' +
-          '<span class="inc-color-pill"><span class="inc-color-dot" style="background:' + aCol + '"></span>仕送り・お年玉等 <strong class="num" style="color:' + aCol + '">' + formatYen(sum.allowanceIncome) + '</strong></span>';
+          '<span class="inc-color-pill"><span class="inc-color-dot" style="background:' + bCol + '"></span>自分のお金 <strong class="num" style="color:' + bCol + '">' + formatYen(sum.baitoIncome) + '</strong></span>' +
+          '<span class="inc-color-pill"><span class="inc-color-dot" style="background:' + aCol + '"></span>仕送り <strong class="num" style="color:' + aCol + '">' + formatYen(sum.allowanceIncome) + '</strong></span>';
 
         // Budget Bar
         const budget = state.data.settings.monthlyBudget || 150000;
@@ -2416,7 +2416,7 @@
         document.getElementById('flowCashSpent').textContent = formatYen(sum.cashSpent);
         document.getElementById('flowCashDetail').innerHTML =
           '今月ATM下ろし <strong class="num" style="color:var(--text-primary)">' + formatYen(sum.atmWithdrawn) + '</strong><br>' +
-          '手元(自力) <strong class="num" style="color:' + bCol + '">' + formatYen(acct.cashBaito) + '</strong><br>' +
+          '手元(自分のお金) <strong class="num" style="color:' + bCol + '">' + formatYen(acct.cashBaito) + '</strong><br>' +
           '手元(仕送り) <strong class="num" style="color:' + aCol + '">' + formatYen(acct.cashAllowance) + '</strong>';
 
         document.getElementById('flowCashlessPct').textContent = cashlessPct + '%';
@@ -2476,14 +2476,14 @@
         document.getElementById('allowanceLeftPct').textContent = leftPct + '%';
 
         // Update fund filter chip color dots
-        document.getElementById('chipFundBaito').innerHTML = '<span class="tx-fund-dot" style="display:inline-block;margin-right:4px;background:' + bCol + '"></span>バイト枠';
-        document.getElementById('chipFundAllow').innerHTML = '<span class="tx-fund-dot" style="display:inline-block;margin-right:4px;background:' + aCol + '"></span>仕送り枠';
+        document.getElementById('chipFundBaito').innerHTML = '<span class="tx-fund-dot" style="display:inline-block;margin-right:4px;background:' + bCol + '"></span>自分のお金';
+        document.getElementById('chipFundAllow').innerHTML = '<span class="tx-fund-dot" style="display:inline-block;margin-right:4px;background:' + aCol + '"></span>仕送り';
 
         // Schedule Chips (Payday & Card Due)
         const payDay = state.data.settings.baitoPaydayDay || '15';
         const cardDay = state.data.settings.cardBillingDay || '27';
         document.getElementById('chipPaydayLabel').textContent = '💼 バイト給料日（毎月' + (payDay === 'last' ? '末' : payDay) + '日）';
-        document.getElementById('chipPaydayVal').textContent = sum.baitoIncome > 0 ? formatYen(sum.baitoIncome) : 'タップで入力';
+        document.getElementById('chipPaydayVal').textContent = sum.baitoSalaryOnly > 0 ? formatYen(sum.baitoSalaryOnly) : 'タップで入力';
         document.getElementById('chipPaydayVal').style.color = bCol;
         document.getElementById('chipPaydayDays').textContent = daysUntilDayOfMonth(payDay);
 
@@ -2569,7 +2569,7 @@
           if (tx.transferType === 'atm_cash') {
             const fSrc = tx.fundSource === 'allowance' ? 'allowance' : 'baito';
             const fCol = getFundColor(fSrc);
-            trWalletTag = '<span class="tx-fund-badge" style="color:' + fCol + ';border-color:' + fCol + '44;background:' + fCol + '18"><span class="tx-fund-dot" style="background:' + fCol + '"></span>' + (fSrc === 'allowance' ? '仕送り財布' : '自力財布') + '</span>';
+            trWalletTag = '<span class="tx-fund-badge" style="color:' + fCol + ';border-color:' + fCol + '44;background:' + fCol + '18"><span class="tx-fund-dot" style="background:' + fCol + '"></span>' + (fSrc === 'allowance' ? '仕送り財布' : '自分のお金財布') + '</span>';
           }
           return '<div class="tx-row-wrap' + justAdded + '">' +
             '<div class="tx-icon-btn" style="color:' + tr.color + '">' + iconSvg(tr.icon) + '</div>' +
@@ -2882,12 +2882,12 @@
         const s = state.data.settings;
         const monthSum = summarizeMonth(getMonthTransactions(state.viewYear, state.viewMonth));
 
-        document.getElementById('specPaydayAmt').textContent = monthSum.baitoIncome > 0 ? formatYen(monthSum.baitoIncome) : '未入力';
+        document.getElementById('specPaydayAmt').textContent = monthSum.baitoSalaryOnly > 0 ? formatYen(monthSum.baitoSalaryOnly) : '未入力';
         document.getElementById('specPaydayAmt').style.color = s.baitoColor;
         document.getElementById('specPaydayMeta').textContent =
           '毎月' + (s.baitoPaydayDay === 'last' ? '末' : s.baitoPaydayDay) + '日（' + daysUntilDayOfMonth(s.baitoPaydayDay) + '）・' + state.viewMonth + '月実績';
         document.getElementById('btnInputBaitoPay').textContent =
-          monthSum.baitoIncome > 0 ? '＋ ' + state.viewMonth + '月の給料を追加' : '＋ ' + state.viewMonth + '月の給料を入力';
+          monthSum.baitoSalaryOnly > 0 ? '＋ ' + state.viewMonth + '月の給料を追加' : '＋ ' + state.viewMonth + '月の給料を入力';
 
         document.getElementById('specCardDueAmt').textContent = formatYen(monthSum.cardSpent);
         document.getElementById('specCardDueMeta').textContent =
@@ -2953,9 +2953,9 @@
         renderColorSwatches('swatchesAllowance', s.allowanceColor, 'allowanceColor');
 
         const bPrev = document.getElementById('previewBaitoColor');
-        bPrev.innerHTML = '<span class="inc-color-dot" style="background:' + s.baitoColor + '"></span><span style="color:' + s.baitoColor + '">バイト収入</span>';
+        bPrev.innerHTML = '<span class="inc-color-dot" style="background:' + s.baitoColor + '"></span><span style="color:' + s.baitoColor + '">自分のお金</span>';
         const aPrev = document.getElementById('previewAllowanceColor');
-        aPrev.innerHTML = '<span class="inc-color-dot" style="background:' + s.allowanceColor + '"></span><span style="color:' + s.allowanceColor + '">仕送り・お年玉</span>';
+        aPrev.innerHTML = '<span class="inc-color-dot" style="background:' + s.allowanceColor + '"></span><span style="color:' + s.allowanceColor + '">仕送り</span>';
 
         const acctNow = computeAccountBalances();
         document.getElementById('bankInitialInput').value = Math.max(0, acctNow.bank).toLocaleString('ja-JP');
@@ -3015,8 +3015,8 @@
           });
           const expColorKey = state.txModalFund === 'allowance' ? 'allowanceColor' : 'baitoColor';
           document.getElementById('modalExpenseColorLabel').textContent = state.txModalFund === 'allowance'
-            ? '🎁 仕送り・お年玉等の色を選ぶ'
-            : '💼 自分で稼いだお金の色を選ぶ';
+            ? '🎁 仕送りの色を選ぶ'
+            : '💼 自分のお金の色を選ぶ';
           renderColorSwatches('modalExpenseSwatches', state.data.settings[expColorKey], expColorKey);
           renderCategoryGrid('txCategoryGrid', 'expense', state.txModalCategory);
         } else if (mode === 'income') {
@@ -3027,7 +3027,7 @@
           renderCategoryGrid('txCategoryGrid', 'income', state.txModalCategory);
           const grp = getIncomeGroup(state.txModalCategory);
           const targetKey = grp === 'baito' ? 'baitoColor' : 'allowanceColor';
-          document.getElementById('modalIncomeColorLabel').textContent = grp === 'baito' ? '💼 バイト収入の色を選ぶ' : '🎁 仕送り・お年玉などの色を選ぶ';
+          document.getElementById('modalIncomeColorLabel').textContent = grp === 'baito' ? '💼 自分のお金の色を選ぶ' : '🎁 仕送りの色を選ぶ';
           renderColorSwatches('modalIncomeSwatches', state.data.settings[targetKey], targetKey);
         } else {
           document.querySelectorAll('[data-pick-transfer]').forEach(function (b) {
@@ -3791,7 +3791,7 @@
             }
           }
 
-          const isFutureBaito = recordData.type === 'income' && getIncomeGroup(recordData.categoryId) === 'baito' && date > todayStr();
+          const isFutureBaito = recordData.type === 'income' && recordData.categoryId === 'baito' && date > todayStr();
           if (editId) {
             const tx = state.data.transactions.find(function (t) { return t.id === editId; });
             if (tx) { Object.assign(tx, recordData); state.lastAddedTxId = tx.id; }
